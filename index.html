@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTS Bowl Pick'Em 2026–27</title>
+<meta name="claude:search" content="A live college football bowl pick'em pool for the 2026–27 season. It shows the leaderboard, the College Football Playoff bracket, bowl results and every entry's picks for 48 games, marked right, wrong or busted. Results update automatically from live scores. Styled like an official game-day program in navy and gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: official game-day program, confident and clean.
+   IDEA: the pool behaves like a stadium scoreboard plus a printed bracket.
+   PICTURE: live leaderboard and the playoff bracket, drawn as real matchup cards.
+   COLOUR and TYPE: PTS navy field, gold accent, white cards; Oswald scoreboard caps for titles, Inter for text.
+   LAYOUT: navy masthead with tabs; one working view per tab, full-width bands, max 1240px. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#08172b);--card:light-dark(#ffffff,#0f2340);--ink:light-dark(#0b1a2e,#e8edf5);--mute:light-dark(#5b6678,#9aa8bd);--line:light-dark(#dde3ec,#1f3658);--navy:#0B2545;--navy2:#13315c;--gold:#C9A227;--goldsoft:light-dark(#fbf3d8,#3a3214);--ok:light-dark(#dff3e4,#123a22);--okink:light-dark(#11663a,#7fe0a4);--bad:light-dark(#fde2e2,#45161b);--badink:light-dark(#a1161f,#ff9aa2);--cfp:light-dark(#e6eef8,#122a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Oswald,Impact,sans-serif;letter-spacing:.01em;line-height:1.05;margin:0}
+button,input{font:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.mast{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold)}
+.mast .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-top:22px}
+.brand{display:flex;gap:14px;align-items:center;padding-bottom:14px}
+.badge{width:54px;height:54px;flex:none}
+.brand h1{font-size:clamp(26px,4.4vw,42px);color:#fff;text-wrap:balance}
+.brand h1 b{color:var(--gold);font-weight:700}
+.brand p{margin:2px 0 0;color:#b9c6da;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs a{color:#cfd8e6;text-decoration:none;font:600 15px Oswald,sans-serif;letter-spacing:.03em;padding:12px 16px;border-radius:8px 8px 0 0}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible{outline:2px solid var(--gold)}
+.notice{padding:10px 14px;border-radius:10px;background:var(--goldsoft);border:1px solid var(--gold);font-size:14px;margin:16px 0 0}
+.notice:empty{display:none}
+</style>
+<header class="mast">
+  <div class="wrap">
+    <div class="brand">
+      <svg class="badge" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3c35a"/><stop offset="1" stop-color="#a9831a"/></linearGradient></defs><path d="M32 3l25 9v17c0 16-11 27-25 32C18 56 7 45 7 29V12z" fill="url(#bl)"/><path d="M32 9l20 7v13c0 13-9 22-20 26-11-4-20-13-20-26V16z" fill="#0B2545"/><ellipse cx="32" cy="32" rx="14" ry="8.5" transform="rotate(-35 32 32)" fill="#8a4b23"/><path d="M25 37l14-10M28 34.5l2 2.6M31 32.3l2 2.6M34 30l2 2.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div><h1><b>PTS</b> Bowl Pick'Em 2026–27</h1><p id="sub">48 games · College Football Playoff counts more each round</p></div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a href="#standings">Standings</a><a href="#all">All Picks</a><a href="#rules">Rules</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap"><div class="notice" id="notice" role="status"></div></div>
+
+<style>
+.view{padding:24px 0 56px}
+.view[hidden]{display:none}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;border-top:4px solid var(--navy2)}
+.stat span{display:block;font-size:13px;color:var(--mute)}
+.stat strong{font:600 clamp(22px,3vw,30px)/1.1 Oswald,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.board{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.board h2,.panel h2{font-size:24px;padding:14px 18px;background:var(--navy);color:#fff;border-bottom:3px solid var(--gold)}
+table{width:100%;border-collapse:collapse}
+th{font:600 13px Inter,sans-serif;color:var(--mute);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid var(--line)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank{font:700 20px Oswald,sans-serif;width:56px;text-align:center}
+tr.p1 td{background:var(--goldsoft)} tr.p1 .rank{color:#a9831a}
+.pts{font:700 22px Oswald,sans-serif}
+.who{font-weight:700}
+.empty{padding:28px 18px;color:var(--mute)}
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:24px}
+</style>
+<main class="wrap">
+<section class="view" id="v-standings">
+  <div class="stats" id="stats"></div>
+  <div class="board">
+    <h2>Leaderboard</h2>
+    <p class="empty" id="lbempty" hidden></p><div class="scroll"><table id="lb"><thead><tr><th class="rank">#</th><th>Player</th><th class="num">Points</th><th class="num">Correct</th><th class="num">Max possible</th><th class="num">Playoff pts</th><th>Champion pick</th><th class="num">Tiebreaker</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="split">
+    <div class="board"><h2>College Football Playoff bracket</h2><div class="bracketwrap scroll"><div class="bracket" id="bracket"></div></div></div>
+    <div class="board"><h2>Bowl results</h2><div id="bowlres"></div></div>
+  </div>
+</section>
+
+<style>
+.bracketwrap{padding:18px}
+.bracket{display:grid;grid-template-columns:repeat(4,minmax(190px,1fr));gap:18px;min-width:820px}
+.col{display:flex;flex-direction:column;justify-content:space-around;gap:12px}
+.col h3{font-size:15px;color:var(--mute);text-align:center;font-weight:600}
+.mu{background:var(--cfp);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.mu .hd{font-size:12px;color:var(--mute);padding:5px 10px;display:flex;justify-content:space-between;gap:8px}
+.mu .tm{padding:6px 10px;border-top:1px solid var(--line);font-weight:600;font-size:14px;display:flex;justify-content:space-between}
+.mu .tm.w{background:var(--navy);color:#fff}.mu .tm .pt{margin-left:auto;padding-left:8px;font-variant-numeric:tabular-nums}.mu .tm.w .pt{color:var(--gold)}
+.mu .tm.l{color:var(--mute);text-decoration:line-through}
+.mu .tm.tbd{color:var(--mute);font-style:italic;font-weight:500}
+.mu.final{border:2px solid var(--gold)}
+.bres{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0}
+.bres div{padding:10px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.bres b{display:block;font-weight:600}
+.bres .wn{color:var(--okink);font-weight:700}.bres .sc{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+
+<style>
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:20px}
+.panel .in{padding:16px 18px}
+.fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+@media(max-width:600px){.fields{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+input[type=text],input[type=number],input[type=datetime-local]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:16px;min-height:44px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.sec{margin:26px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--gold);padding-bottom:6px}
+.sec h2{font-size:clamp(24px,3.4vw,32px)}
+.sec span{color:var(--mute);font-size:14px}
+.rd{font:600 16px Oswald,sans-serif;background:var(--navy2);color:#fff;padding:7px 14px;border-radius:8px;margin:16px 0 8px;letter-spacing:.03em}
+.day{font-weight:700;font-size:14px;color:var(--mute);margin:16px 0 6px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+@media(max-width:420px){.games{grid-template-columns:minmax(0,1fr)}}
+.g{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.g.cfp{background:var(--cfp)}
+.g .meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.g .meta b{color:var(--ink);font-weight:600}
+.ptag{background:var(--navy);color:var(--gold);font:600 12px Oswald,sans-serif;border-radius:20px;padding:2px 9px;white-space:nowrap}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ch{min-height:44px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:6px 8px;font-weight:600;font-size:14px;cursor:pointer;text-align:center}
+.ch:hover:not(:disabled){border-color:var(--navy2)}
+.ch.on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
+.ch:disabled{cursor:default}
+.ch.tbd{font-style:italic;font-weight:500;color:var(--mute)}
+.ch.on.ok{background:var(--okink);border-color:var(--okink)}
+.ch.on.bad{background:var(--badink);border-color:var(--badink)}
+.ch.on.dead{background:var(--mute);border-color:var(--mute);text-decoration:line-through}
+.savebar{position:sticky;bottom:0;background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:12px 12px 0 0;margin-top:20px;flex-wrap:wrap;border-top:3px solid var(--gold)}
+.savebar #progress{font:600 18px Oswald,sans-serif}
+.savebar #savemsg{flex:1;font-size:14px;color:#cfd8e6}
+.btn{min-height:44px;padding:8px 18px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#0b1a2e}
+.btn.small{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.danger{color:var(--badink)}
+.btn:disabled{opacity:.5;cursor:default}
+</style>
+
+<section class="view" id="v-all" hidden>
+  <div class="board"><h2>Everyone's picks</h2><div id="allwrap"></div></div>
+</section>
+<style>
+.grid{font-size:13px;width:auto}
+.grid th,.grid td{padding:6px 8px;white-space:nowrap;border-right:1px solid var(--line)}
+.grid th.pl{writing-mode:vertical-rl;transform:rotate(180deg);height:120px;vertical-align:bottom;color:var(--ink)}
+.grid td.gm{position:sticky;left:0;background:var(--card);font-weight:600}
+.grid tr.cfp td.gm{background:var(--cfp)}
+.grid td.ok{background:var(--ok);color:var(--okink);font-weight:700}
+.grid td.bad{background:var(--bad);color:var(--badink)}
+.grid td.dead{color:var(--mute);text-decoration:line-through}
+.grid tr.sep td{background:var(--navy);color:var(--gold);font:600 14px Oswald,sans-serif;position:static}
+.legend{display:flex;gap:16px;flex-wrap:wrap;padding:12px 18px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+
+<section class="view" id="v-rules" hidden>
+  <div class="panel"><h2>How the pool works</h2><div class="in" id="rulesbody"></div></div>
+</section>
+
+<style>
+.rr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.rr .nm{font-size:14px}.rr .nm b{display:block}.rr .nm span{color:var(--mute);font-size:12px}
+@media(max-width:600px){.rr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rr .nm{grid-column:1/-1}}
+.ptsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:14px 0}
+.el{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.el .btns{display:flex;gap:6px}
+footer{color:var(--mute);font-size:13px;padding:0 0 40px}
+</style>
+</main>
+<footer class="wrap">Schedule and matchups from FBSchedules.com as of Dec. 10, 2026. Times are Eastern and may change. Rankings shown are CFP rankings.</footer>
+
+<script>
+{
+const GAMES = [{"id": "g1", "n": 1, "d": "Fri, Dec 18", "t": "8:00 PM", "tv": "ESPN", "name": "First Round", "short": "Indiana/BYU", "r": "CFP 1st Rd", "loc": "Provo, UT", "t1": "Indiana (9)", "t2": "BYU (8)"}, {"id": "g2", "n": 2, "d": "Sat, Dec 19", "t": "12:00 PM", "tv": "ABC/ESPN", "name": "First Round", "short": "Iowa/Tennessee", "r": "CFP 1st Rd", "loc": "Knoxville, TN", "t1": "Iowa (11)", "t2": "Tennessee (6)"}, {"id": "g3", "n": 3, "d": "Sat, Dec 19", "t": "3:30 PM", "tv": "TNT/truTV", "name": "First Round", "short": "Boise State/Texas", "r": "CFP 1st Rd", "loc": "Austin, TX", "t1": "Boise State (12)", "t2": "Texas (5)"}, {"id": "g4", "n": 4, "d": "Sat, Dec 19", "t": "7:30 PM", "tv": "TNT/truTV", "name": "First Round", "short": "Texas Tech/Miami", "r": "CFP 1st Rd", "loc": "Miami Gardens, FL", "t1": "Texas Tech (10)", "t2": "Miami (7)"}, {"id": "g5", "n": 5, "d": "Wed, Dec 30", "t": "7:30 PM", "tv": "TNT/truTV", "name": "Fiesta Bowl", "short": "Fiesta Bowl", "r": "CFP Quarterfinal", "loc": "Glendale, AZ", "t1": {"from": "g4"}, "t2": "Utah (2)"}, {"id": "g6", "n": 6, "d": "Fri, Jan 1", "t": "12:00 PM", "tv": "TNT/truTV", "name": "Cotton Bowl", "short": "Cotton Bowl", "r": "CFP Quarterfinal", "loc": "Arlington, TX", "t1": {"from": "g2"}, "t2": "Notre Dame (3)"}, {"id": "g7", "n": 7, "d": "Fri, Jan 1", "t": "4:00 PM", "tv": "ABC/ESPN", "name": "Peach Bowl", "short": "Peach Bowl", "r": "CFP Quarterfinal", "loc": "Atlanta, GA", "t1": {"from": "g1"}, "t2": "Georgia (1)"}, {"id": "g8", "n": 8, "d": "Fri, Jan 1", "t": "8:00 PM", "tv": "ESPN", "name": "Rose Bowl", "short": "Rose Bowl", "r": "CFP Quarterfinal", "loc": "Pasadena, CA", "t1": {"from": "g3"}, "t2": "Wake Forest (4)"}, {"id": "g9", "n": 9, "d": "Thu, Jan 14", "t": "7:30 PM", "tv": "TNT/truTV", "name": "Orange Bowl", "short": "Orange Bowl", "r": "CFP Semifinal", "loc": "Miami Gardens, FL", "t1": {"from": "g7"}, "t2": {"from": "g8"}}, {"id": "g10", "n": 10, "d": "Fri, Jan 15", "t": "7:30 PM", "tv": "ABC/ESPN", "name": "Sugar Bowl", "short": "Sugar Bowl", "r": "CFP Semifinal", "loc": "New Orleans, LA", "t1": {"from": "g5"}, "t2": {"from": "g6"}}, {"id": "g11", "n": 11, "d": "Mon, Jan 25", "t": "7:30 PM", "tv": "ABC", "name": "CFP National Championship", "short": "CFP National Championship", "r": "Championship", "loc": "Las Vegas, NV", "t1": {"from": "g9"}, "t2": {"from": "g10"}}, {"id": "g12", "n": 12, "d": "Sat, Dec 12", "t": "12:00 PM", "tv": "ABC", "name": "Celebration Bowl", "short": "Celebration Bowl", "r": "Bowl", "loc": "Atlanta, GA", "t1": "Prairie View A&M", "t2": "SC State"}, {"id": "g13", "n": 13, "d": "Tue, Dec 15", "t": "5:30 PM", "tv": "ESPN", "name": "Salute to Veterans Bowl", "short": "Salute to Veterans Bowl", "r": "Bowl", "loc": "Montgomery, AL", "t1": "Kennesaw State", "t2": "Tulsa"}, {"id": "g14", "n": 14, "d": "Tue, Dec 15", "t": "9:00 PM", "tv": "ESPN", "name": "Frisco Football Classic", "short": "Frisco Football Classic", "r": "Bowl", "loc": "Frisco, TX", "t1": "Buffalo", "t2": "North Texas"}, {"id": "g15", "n": 15, "d": "Wed, Dec 16", "t": "7:30 PM", "tv": "CBSSN", "name": "San Juan Bowl", "short": "San Juan Bowl", "r": "Bowl", "loc": "San Juan, PR", "t1": "South Alabama", "t2": "Fresno State"}, {"id": "g16", "n": 16, "d": "Fri, Dec 18", "t": "11:00 AM", "tv": "ESPN", "name": "Boca Raton Bowl", "short": "Boca Raton Bowl", "r": "Bowl", "loc": "Boca Raton, FL", "t1": "UConn", "t2": "Florida Atlantic"}, {"id": "g17", "n": 17, "d": "Fri, Dec 18", "t": "2:30 PM", "tv": "ESPN", "name": "Gasparilla Bowl", "short": "Gasparilla Bowl", "r": "Bowl", "loc": "Tampa, FL", "t1": "Cincinnati", "t2": "Alabama (13)"}, {"id": "g18", "n": 18, "d": "Mon, Dec 21", "t": "11:00 AM", "tv": "ESPN", "name": "Myrtle Beach Bowl", "short": "Myrtle Beach Bowl", "r": "Bowl", "loc": "Conway, SC", "t1": "Appalachian State", "t2": "Middle Tennessee"}, {"id": "g19", "n": 19, "d": "Mon, Dec 21", "t": "2:30 PM", "tv": "ESPN", "name": "Famous Idaho Potato Bowl", "short": "Famous Idaho Potato Bowl", "r": "Bowl", "loc": "Boise, ID", "t1": "Western Michigan", "t2": "Texas State"}, {"id": "g20", "n": 20, "d": "Tue, Dec 22", "t": "1:30 PM", "tv": "ESPN", "name": "Puerto Rico Bowl", "short": "Puerto Rico Bowl", "r": "Bowl", "loc": "Bayamón, PR", "t1": "Delaware", "t2": "Miami (Ohio)"}, {"id": "g21", "n": 21, "d": "Tue, Dec 22", "t": "5:00 PM", "tv": "ESPN", "name": "Cure Bowl", "short": "Cure Bowl", "r": "Bowl", "loc": "Orlando, FL", "t1": "Toledo", "t2": "Georgia Southern"}, {"id": "g22", "n": 22, "d": "Tue, Dec 22", "t": "8:30 PM", "tv": "ESPN", "name": "Independence Bowl", "short": "Independence Bowl", "r": "Bowl", "loc": "Shreveport, LA", "t1": "Arizona State", "t2": "Washington (22)"}, {"id": "g23", "n": 23, "d": "Wed, Dec 23", "t": "2:00 PM", "tv": "ESPN", "name": "New Orleans Bowl", "short": "New Orleans Bowl", "r": "Bowl", "loc": "New Orleans, LA", "t1": "Louisiana", "t2": "Jacksonville State"}, {"id": "g24", "n": 24, "d": "Wed, Dec 23", "t": "5:30 PM", "tv": "ESPN", "name": "Armed Forces Bowl", "short": "Armed Forces Bowl", "r": "Bowl", "loc": "Fort Worth, TX", "t1": "UTSA", "t2": "Air Force"}, {"id": "g25", "n": 25, "d": "Wed, Dec 23", "t": "7:30 PM", "tv": "The CW", "name": "Poinsettia Bowl", "short": "Poinsettia Bowl", "r": "Bowl", "loc": "San Diego, CA", "t1": "Stanford", "t2": "Oregon State"}, {"id": "g26", "n": 26, "d": "Wed, Dec 23", "t": "9:00 PM", "tv": "ESPN", "name": "Frisco Bowl", "short": "Frisco Bowl", "r": "Bowl", "loc": "Frisco, TX", "t1": "Liberty", "t2": "New Mexico"}, {"id": "g27", "n": 27, "d": "Thu, Dec 24", "t": "2:30 PM", "tv": "ESPN", "name": "New Mexico Bowl", "short": "New Mexico Bowl", "r": "Bowl", "loc": "Albuquerque, NM", "t1": "Wyoming", "t2": "Tulane"}, {"id": "g28", "n": 28, "d": "Thu, Dec 24", "t": "7:00 PM", "tv": "ESPN", "name": "Hawai'i Bowl", "short": "Hawai'i Bowl", "r": "Bowl", "loc": "Honolulu, HI", "t1": "San Diego State", "t2": "UNLV"}, {"id": "g29", "n": 29, "d": "Sat, Dec 26", "t": "12:00 PM", "tv": "ABC", "name": "Pinstripe Bowl", "short": "Pinstripe Bowl", "r": "Bowl", "loc": "Bronx, NY", "t1": "Virginia", "t2": "Northwestern"}, {"id": "g30", "n": 30, "d": "Sat, Dec 26", "t": "2:00 PM", "tv": "ESPN", "name": "Fenway Bowl", "short": "Fenway Bowl", "r": "Bowl", "loc": "Boston, MA", "t1": "James Madison", "t2": "Pitt"}, {"id": "g31", "n": 31, "d": "Sat, Dec 26", "t": "3:30 PM", "tv": "ABC", "name": "Duke's Mayo Bowl", "short": "Duke's Mayo Bowl", "r": "Bowl", "loc": "Charlotte, NC", "t1": "Illinois", "t2": "North Carolina"}, {"id": "g32", "n": 32, "d": "Sat, Dec 26", "t": "5:30 PM", "tv": "ESPN", "name": "68 Ventures Bowl", "short": "68 Ventures Bowl", "r": "Bowl", "loc": "Mobile, AL", "t1": "Marshall", "t2": "Central Michigan"}, {"id": "g33", "n": 33, "d": "Sat, Dec 26", "t": "7:30 PM", "tv": "ABC", "name": "Cactus Bowl", "short": "Cactus Bowl", "r": "Bowl", "loc": "Tempe, AZ", "t1": "Minnesota", "t2": "UCF"}, {"id": "g34", "n": 34, "d": "Mon, Dec 28", "t": "2:00 PM", "tv": "ESPN", "name": "Military Bowl", "short": "Military Bowl", "r": "Bowl", "loc": "Annapolis, MD", "t1": "Army", "t2": "Virginia Tech"}, {"id": "g35", "n": 35, "d": "Mon, Dec 28", "t": "5:00 PM", "tv": "The CW", "name": "Holiday Bowl", "short": "Holiday Bowl", "r": "Bowl", "loc": "San Diego, CA", "t1": "Duke", "t2": "Arizona (16)"}, {"id": "g36", "n": 36, "d": "Tue, Dec 29", "t": "2:00 PM", "tv": "ESPN", "name": "Birmingham Bowl", "short": "Birmingham Bowl", "r": "Bowl", "loc": "Birmingham, AL", "t1": "East Carolina", "t2": "South Carolina"}, {"id": "g37", "n": 37, "d": "Tue, Dec 29", "t": "5:30 PM", "tv": "ESPN", "name": "Pop-Tarts Bowl", "short": "Pop-Tarts Bowl", "r": "Bowl", "loc": "Orlando, FL", "t1": "Oklahoma State", "t2": "Clemson"}, {"id": "g38", "n": 38, "d": "Tue, Dec 29", "t": "9:00 PM", "tv": "ESPN", "name": "Alamo Bowl", "short": "Alamo Bowl", "r": "Bowl", "loc": "San Antonio, TX", "t1": "Houston (18)", "t2": "Oregon (17)"}, {"id": "g39", "n": 39, "d": "Wed, Dec 30", "t": "11:30 AM", "tv": "ESPN", "name": "Gator Bowl", "short": "Gator Bowl", "r": "Bowl", "loc": "Jacksonville, FL", "t1": "Louisville", "t2": "Auburn (23)"}, {"id": "g40", "n": 40, "d": "Wed, Dec 30", "t": "3:00 PM", "tv": "ESPN", "name": "Music City Bowl", "short": "Music City Bowl", "r": "Bowl", "loc": "Nashville, TN", "t1": "Penn State", "t2": "Kentucky (24)"}, {"id": "g41", "n": 41, "d": "Thu, Dec 31", "t": "12:00 PM", "tv": "ESPN", "name": "ReliaQuest Bowl", "short": "ReliaQuest Bowl", "r": "Bowl", "loc": "Tampa, FL", "t1": "Florida (19)", "t2": "Nebraska"}, {"id": "g42", "n": 42, "d": "Thu, Dec 31", "t": "2:00 PM", "tv": "CBS", "name": "Sun Bowl", "short": "Sun Bowl", "r": "Bowl", "loc": "El Paso, TX", "t1": "SMU", "t2": "UCLA"}, {"id": "g43", "n": 43, "d": "Thu, Dec 31", "t": "3:45 PM", "tv": "ESPN", "name": "Las Vegas Bowl", "short": "Las Vegas Bowl", "r": "Bowl", "loc": "Las Vegas, NV", "t1": "USC (12)", "t2": "Ole Miss (21)"}, {"id": "g44", "n": 44, "d": "Thu, Dec 31", "t": "7:30 PM", "tv": "ESPN", "name": "Texas Bowl", "short": "Texas Bowl", "r": "Bowl", "loc": "Houston, TX", "t1": "Baylor", "t2": "Missouri"}, {"id": "g45", "n": 45, "d": "Sat, Jan 2", "t": "12:00 PM", "tv": "ABC", "name": "Citrus Bowl", "short": "Citrus Bowl", "r": "Bowl", "loc": "Orlando, FL", "t1": "Oklahoma (14)", "t2": "Wisconsin (25)"}, {"id": "g46", "n": 46, "d": "Sat, Jan 2", "t": "3:30 PM", "tv": "ABC", "name": "First Responder Bowl", "short": "First Responder Bowl", "r": "Bowl", "loc": "Dallas, TX", "t1": "Memphis", "t2": "Louisiana Tech"}, {"id": "g47", "n": 47, "d": "Sat, Jan 2", "t": "4:30 PM", "tv": "The CW", "name": "Arizona Bowl", "short": "Arizona Bowl", "r": "Bowl", "loc": "Tucson, AZ", "t1": "Ohio", "t2": "North Dakota State"}, {"id": "g48", "n": 48, "d": "Sat, Jan 2", "t": "7:30 PM", "tv": "ABC", "name": "Liberty Bowl", "short": "Liberty Bowl", "r": "Bowl", "loc": "Memphis, TN", "t1": "Iowa State", "t2": "LSU"}];
+const byId = Object.fromEntries(GAMES.map(g => [g.id, g]));
+const RL = {"CFP 1st Rd":"First Round","CFP Quarterfinal":"Quarterfinals","CFP Semifinal":"Semifinals","Championship":"National Championship","Bowl":"Bowl games"};
+const RORDER = ["CFP 1st Rd","CFP Quarterfinal","CFP Semifinal","Championship"];
+const DATA = {"asof": "Fri., Dec. 11, 1:51 PM ET", "points": {"Bowl": 1, "CFP 1st Rd": 1, "CFP Quarterfinal": 2, "CFP Semifinal": 3, "Championship": 4}, "results": {}, "total": null, "entries": [{"name": "Kevin Hampton", "tb": 65, "picks": {"g1": "BYU (8)", "g2": "Tennessee (6)", "g3": "Texas (5)", "g4": "Miami (7)", "g5": "Utah (2)", "g6": "Notre Dame (3)", "g7": "Georgia (1)", "g8": "Wake Forest (4)", "g9": "Georgia (1)", "g10": "Utah (2)", "g11": "Georgia (1)", "g12": "SC State", "g13": "Kennesaw State", "g14": "Buffalo", "g15": "Fresno State", "g16": "Florida Atlantic", "g17": "Alabama (13)", "g18": "Middle Tennessee", "g19": "Texas State", "g20": "Delaware", "g21": "Toledo", "g22": "Washington (22)", "g23": "Jacksonville State", "g24": "UTSA", "g25": "Stanford", "g26": "Liberty", "g27": "Tulane", "g28": "UNLV", "g29": "Northwestern", "g30": "Pitt", "g31": "North Carolina", "g32": "Marshall", "g33": "UCF", "g34": "Army", "g35": "Arizona (16)", "g36": "South Carolina", "g37": "Clemson", "g38": "Oregon (17)", "g39": "Auburn (23)", "g40": "Kentucky (24)", "g41": "Florida (19)", "g42": "UCLA", "g43": "Ole Miss (21)", "g44": "Missouri", "g45": "Oklahoma (14)", "g46": "Louisiana Tech", "g47": "Ohio", "g48": "LSU"}}, {"name": "Sam Kapten", "tb": 53, "picks": {"g1": "Indiana (9)", "g2": "Tennessee (6)", "g3": "Texas (5)", "g4": "Texas Tech (10)", "g5": "Texas Tech (10)", "g6": "Notre Dame (3)", "g7": "Georgia (1)", "g8": "Texas (5)", "g9": "Georgia (1)", "g10": "Texas Tech (10)", "g11": "Georgia (1)", "g12": "SC State", "g13": "Tulsa", "g14": "North Texas", "g15": "Fresno State", "g16": "UConn", "g17": "Alabama (13)", "g18": "Appalachian State", "g19": "Texas State", "g20": "Delaware", "g21": "Georgia Southern", "g22": "Washington (22)", "g23": "Jacksonville State", "g24": "UTSA", "g25": "Oregon State", "g26": "Liberty", "g27": "Wyoming", "g28": "UNLV", "g29": "Northwestern", "g30": "James Madison", "g31": "North Carolina", "g32": "Marshall", "g33": "UCF", "g34": "Virginia Tech", "g35": "Arizona (16)", "g36": "South Carolina", "g37": "Oklahoma State", "g38": "Oregon (17)", "g39": "Auburn (23)", "g40": "Kentucky (24)", "g41": "Florida (19)", "g42": "UCLA", "g43": "Ole Miss (21)", "g44": "Missouri", "g45": "Oklahoma (14)", "g46": "Louisiana Tech", "g47": "North Dakota State", "g48": "LSU"}}, {"name": "Josh Butler", "tb": 47, "picks": {"g1": "BYU (8)", "g2": "Iowa (11)", "g3": "Texas (5)", "g4": "Miami (7)", "g5": "Utah (2)", "g6": "Notre Dame (3)", "g7": "Georgia (1)", "g8": "Texas (5)", "g9": "Georgia (1)", "g10": "Notre Dame (3)", "g11": "Georgia (1)", "g12": "SC State", "g13": "Tulsa", "g14": "North Texas", "g15": "Fresno State", "g16": "Florida Atlantic", "g17": "Alabama (13)", "g18": "Appalachian State", "g19": "Texas State", "g20": "Miami (Ohio)", "g21": "Georgia Southern", "g22": "Washington (22)", "g23": "Louisiana", "g24": "UTSA", "g25": "Stanford", "g26": "New Mexico", "g27": "Wyoming", "g28": "UNLV", "g29": "Northwestern", "g30": "James Madison", "g31": "North Carolina", "g32": "Marshall", "g33": "Minnesota", "g34": "Army", "g35": "Arizona (16)", "g36": "South Carolina", "g37": "Clemson", "g38": "Houston (18)", "g39": "Auburn (23)", "g40": "Kentucky (24)", "g41": "Florida (19)", "g42": "UCLA", "g43": "USC (12)", "g44": "Missouri", "g45": "Oklahoma (14)", "g46": "Louisiana Tech", "g47": "North Dakota State", "g48": "LSU"}}, {"name": "Jacob King", "tb": 41, "picks": {"g1": "Indiana (9)", "g2": "Tennessee (6)", "g3": "Texas (5)", "g4": "Miami (7)", "g5": "Utah (2)", "g6": "Tennessee (6)", "g7": "Georgia (1)", "g8": "Texas (5)", "g9": "Georgia (1)", "g10": "Tennessee (6)", "g11": "Georgia (1)", "g12": "SC State", "g13": "Tulsa", "g14": "North Texas", "g15": "South Alabama", "g16": "Florida Atlantic", "g17": "Alabama (13)", "g18": "Middle Tennessee", "g19": "Texas State", "g20": "Miami (Ohio)", "g21": "Georgia Southern", "g22": "Washington (22)", "g23": "Louisiana", "g24": "UTSA", "g25": "Stanford", "g26": "New Mexico", "g27": "Wyoming", "g28": "UNLV", "g29": "Virginia", "g30": "James Madison", "g31": "North Carolina", "g32": "Marshall", "g33": "UCF", "g34": "Virginia Tech", "g35": "Arizona (16)", "g36": "South Carolina", "g37": "Clemson", "g38": "Oregon (17)", "g39": "Auburn (23)", "g40": "Kentucky (24)", "g41": "Florida (19)", "g42": "SMU", "g43": "USC (12)", "g44": "Missouri", "g45": "Oklahoma (14)", "g46": "Memphis", "g47": "North Dakota State", "g48": "LSU"}}, {"name": "Nick Polak", "tb": 51, "picks": {"g1": "Indiana (9)", "g2": "Tennessee (6)", "g3": "Texas (5)", "g4": "Miami (7)", "g5": "Utah (2)", "g6": "Notre Dame (3)", "g7": "Georgia (1)", "g8": "Texas (5)", "g9": "Georgia (1)", "g10": "Utah (2)", "g11": "Georgia (1)", "g12": "SC State", "g13": "Tulsa", "g14": "North Texas", "g15": "Fresno State", "g16": "UConn", "g17": "Alabama (13)", "g18": "Appalachian State", "g19": "Texas State", "g20": "Delaware", "g21": "Georgia Southern", "g22": "Washington (22)", "g23": "Louisiana", "g24": "Air Force", "g25": "Oregon State", "g26": "Liberty", "g27": "Wyoming", "g28": "UNLV", "g29": "Northwestern", "g30": "James Madison", "g31": "North Carolina", "g32": "Marshall", "g33": "UCF", "g34": "Virginia Tech", "g35": "Arizona (16)", "g36": "South Carolina", "g37": "Oklahoma State", "g38": "Oregon (17)", "g39": "Auburn (23)", "g40": "Kentucky (24)", "g41": "Florida (19)", "g42": "UCLA", "g43": "Ole Miss (21)", "g44": "Missouri", "g45": "Oklahoma (14)", "g46": "Louisiana Tech", "g47": "North Dakota State", "g48": "LSU"}}]};
+const DEF = {deadline:"2026-12-12T17:00:00Z", points:{"Bowl":1,"CFP 1st Rd":1,"CFP Quarterfinal":2,"CFP Semifinal":3,"Championship":4}};
+const BR = [["g1","g3","g4","g2"],["g7","g8","g5","g6"],["g9","g10"],["g11"]];
+const TITLE = "g11";
+let cfg = {deadline: DEF.deadline, points: {...DEF.points, ...(DATA.points || {})}};
+let res = {w: {...(DATA.results || {})}, total: Number.isFinite(DATA.total) ? DATA.total : null};
+let entries = Object.fromEntries((DATA.entries || []).map((e, i) => ["p" + i, e]));
+const myId = null, editor = false;
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pts = g => { const v = Number(cfg.points?.[g.r]); return Number.isFinite(v) ? v : DEF.points[g.r]; };
+const side = (s, w) => typeof s === "string" ? s : (w[s.from] || null);
+const sideLabel = s => typeof s === "string" ? s : byId[s.from].short + " winner";
+const locked = () => true;
+const fmtDeadline = () => new Date(cfg.deadline || DEF.deadline).toLocaleString("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) + " ET";
+const TOTAL = () => GAMES.reduce((a, g) => a + pts(g), 0);
+
+function lostSet(){
+  const L = new Set();
+  for (const g of GAMES){ const w = res.w[g.id]; if (!w) continue;
+    for (const t of [side(g.t1,res.w), side(g.t2,res.w)]) if (t && t !== w) L.add(t); }
+  return L;
+}
+function score(e, L){
+  const p = e.picks || {}; let s = 0, c = 0, cfp = 0, max = 0;
+  for (const g of GAMES){
+    const pick = p[g.id], w = res.w[g.id], v = pts(g);
+    if (w){ if (pick === w){ s += v; c++; if (g.r !== "Bowl") cfp += v; } }
+    else if (pick && !L.has(pick)){
+      const a = side(g.t1,res.w), b = side(g.t2,res.w);
+      if (!(a && b) || pick === a || pick === b) max += v;
+    }
+  }
+  const tb = Number.isFinite(e.tb) ? e.tb : null;
+  const diff = (tb !== null && Number.isFinite(res.total)) ? Math.abs(tb - res.total) : null;
+  return {s, c, cfp, max: s + max, champ: p[TITLE] || "", tb, diff, n: GAMES.filter(g => p[g.id]).length};
+}
+function ranked(){
+  const L = lostSet();
+  const rows = Object.entries(entries).map(([id, e]) => ({id, name: e.name || "Unnamed", ...score(e, L)}));
+  rows.sort((a, b) => b.s - a.s || (a.diff ?? 1e9) - (b.diff ?? 1e9) || b.max - a.max || a.name.localeCompare(b.name));
+  rows.forEach((r, i) => { const prev = rows[i-1]; r.rank = (prev && prev.s === r.s && prev.diff === r.diff) ? prev.rank : i + 1; });
+  return rows;
+}
+function note(msg){ $("#notice").textContent = msg || ""; }
+
+/* ---------- Standings ---------- */
+function renderStandings(){
+  const rows = ranked(), done = GAMES.filter(g => res.w[g.id]).length;
+  const next = GAMES.filter(g => !res.w[g.id]).sort((a, b) => a.n - b.n);
+  const show = locked() || editor;
+  $("#stats").innerHTML = [
+    ["Games final", `${done} of ${GAMES.length}`],
+    ["Entrants", String(rows.length)],
+    [show ? "Leader" : "Picks lock", show ? (rows[0] && done ? rows[0].name : "—") : new Date(cfg.deadline || DEF.deadline).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric"})],
+    ["Points available", String(TOTAL())]
+  ].map(([a, b]) => `<div class="stat"><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`).join("");
+  const tb = $("#lb tbody");
+  $("#lb").hidden = !rows.length; $("#lbempty").hidden = !!rows.length;
+  $("#lbempty").textContent = "Entries will be posted here once everyone's picks are in.";
+  tb.innerHTML = rows.map(r => `<tr class="${r.rank === 1 && done ? "p1" : ""}">
+    <td class="rank">${r.rank}</td><td class="who">${esc(r.name)}${r.id === myId ? " (you)" : ""}</td>
+    <td class="num pts">${r.s}</td><td class="num">${r.c}</td><td class="num">${r.max}</td><td class="num">${r.cfp}</td>
+    <td>${esc(r.champ || "—")}</td>
+    <td class="num">${show && r.tb !== null ? esc(r.tb) + (r.diff !== null ? ` (±${r.diff})` : "") : "—"}</td></tr>`).join("");
+  renderBracket(); renderBowlRes();
+}
+function renderBracket(){
+  const titles = ["First Round","Quarterfinals","Semifinals","Championship"];
+  $("#bracket").innerHTML = BR.map((col, i) => `<div class="col"><h3>${titles[i]} · ${pts(byId[col[0]])} pt${pts(byId[col[0]]) > 1 ? "s" : ""}</h3>${col.map(id => {
+    const g = byId[id], w = res.w[id];
+    const tm = s => { const t = side(s, res.w); if (!t) return `<div class="tm tbd">${esc(sideLabel(s))}</div>`;
+      const sc = scores[id]; const pt = sc ? (t === side(g.t1, res.w) ? sc.a : sc.b) : null;
+      return `<div class="tm ${w ? (w === t ? "w" : "l") : ""}">${esc(t)}${pt !== null ? `<span class="pt">${esc(pt)}</span>` : ""}</div>`; };
+    return `<div class="mu ${id === TITLE ? "final" : ""}"><div class="hd"><span>${esc(g.name === "First Round" ? g.loc : g.name)}</span><span>${esc(g.d.replace(/^\w+, /,""))}</span></div>${tm(g.t1)}${tm(g.t2)}</div>`;
+  }).join("")}</div>`).join("");
+}
+function renderBowlRes(){
+  const done = GAMES.filter(g => g.r === "Bowl" && res.w[g.id]);
+  $("#bowlres").innerHTML = done.length ? `<div class="bres">${done.map(g => { const sc = scores[g.id]; const hi = sc ? Math.max(sc.a, sc.b) + "–" + Math.min(sc.a, sc.b) : ""; return `<div><b>${esc(g.name)}</b><span class="wn">${esc(res.w[g.id])}</span> over ${esc([g.t1, g.t2].find(t => t !== res.w[g.id]))}${hi ? ` <span class="sc">${esc(hi)}</span>` : ""}</div>`; }).join("")}</div>`
+    : `<p class="empty">No bowl games final yet. The Celebration Bowl kicks off Sat., Dec. 12 at noon ET.</p>`;
+}
+
+/* ---------- All picks ---------- */
+function renderAll(){
+  const box = $("#allwrap");
+  if (!locked() && !editor){ const n = Object.keys(entries).length;
+    box.innerHTML = `<p class="empty">Everyone's picks show here once picks lock at ${esc(fmtDeadline())}. ${n} ${n === 1 ? "entry is" : "entries are"} in so far.</p>`; return; }
+  const rows = ranked(); if (!rows.length){ box.innerHTML = `<p class="empty">No entries yet.</p>`; return; }
+  const L = lostSet();
+  const cell = (g, id) => { const p = (entries[id].picks || {})[g.id], w = res.w[g.id];
+    const cls = !p ? "" : w ? (p === w ? "ok" : "bad") : (L.has(p) ? "dead" : "");
+    return `<td class="${cls}">${esc(p || "")}</td>`; };
+  const rowFor = g => `<tr class="${g.r !== "Bowl" ? "cfp" : ""}"><td class="gm">${g.n}. ${esc(g.short)} <span class="ptag">${pts(g)}</span></td><td>${esc(res.w[g.id] || "")}</td>${rows.map(r => cell(g, r.id)).join("")}</tr>`;
+  const sep = t => `<tr class="sep"><td class="gm">${t}</td><td colspan="${rows.length + 1}"></td></tr>`;
+  box.innerHTML = `<div class="legend"><span><i style="background:var(--ok)"></i>Correct</span><span><i style="background:var(--bad)"></i>Wrong</span><span><i style="background:var(--line)"></i>Struck through: team already out</span></div>
+  <div class="scroll"><table class="grid"><thead><tr><th>Game</th><th>Winner</th>${rows.map(r => `<th class="pl">${esc(r.name)} · ${r.s}</th>`).join("")}</tr></thead><tbody>
+  ${sep("College Football Playoff")}${GAMES.filter(g => g.r !== "Bowl").map(rowFor).join("")}${sep("Bowl games")}${GAMES.filter(g => g.r === "Bowl").map(rowFor).join("")}</tbody></table></div>`;
+}
+
+/* ---------- Rules ---------- */
+function renderRules(){
+  const P = r => pts(GAMES.find(g => g.r === r));
+  $("#rulesbody").innerHTML = `<p>Each entry picks a winner for all ${GAMES.length} games: the ${GAMES.filter(g => g.r !== "Bowl").length} College Football Playoff games and ${GAMES.filter(g => g.r === "Bowl").length} bowl games. Entries are made on the Excel entry form and posted here by the commissioner.</p>
+  <table><thead><tr><th>Round</th><th class="num">Points per correct pick</th><th class="num">Games</th><th class="num">Max points</th></tr></thead><tbody>
+  ${["Bowl", ...RORDER].map(r => { const n = GAMES.filter(g => g.r === r).length; return `<tr><td>${esc(RL[r])}</td><td class="num">${P(r)}</td><td class="num">${n}</td><td class="num">${P(r) * n}</td></tr>`; }).join("")}
+  <tr><td><b>Total</b></td><td></td><td class="num"><b>${GAMES.length}</b></td><td class="num"><b>${TOTAL()}</b></td></tr></tbody></table>
+  <p><b>Playoff picks work like a bracket.</b> Your quarterfinal, semifinal and title game options come from your own earlier picks. If a team you picked gets knocked out, every later pick of that team scores 0, the same as March Madness.</p>
+  <p><b>Tiebreaker:</b> closest guess to the combined final score of the National Championship.</p>
+  <p><b>Results</b> come in automatically from ESPN's live scoreboard, so the standings update as games finish.</p>
+  <p><b>Max possible</b> on the leaderboard is your points so far plus every remaining pick that can still come true.</p>`;
+}
+
+/* ---------- Routing ---------- */
+const VIEWS = ["standings","all","rules"];
+function route(){
+  let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = "standings";
+  for (const x of VIEWS) $("#v-" + x).hidden = x !== v;
+  for (const a of document.querySelectorAll("#tabs a")){ if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+  renderView(v);
+}
+function renderView(v){ ({standings: renderStandings, all: renderAll, rules: renderRules})[v](); }
+/* ---------- Live results from ESPN ---------- */
+// Our team name -> exact names ESPN may use for that team (location or short name), lowercased.
+const ESPN = {
+ "Prairie View A&M":["prairie view a&m","prairie view","pvamu"],"SC State":["south carolina state","sc state","s carolina st"],
+ "Kennesaw State":["kennesaw state","kennesaw st"],"Tulsa":["tulsa"],"Buffalo":["buffalo"],"North Texas":["north texas"],
+ "South Alabama":["south alabama"],"Fresno State":["fresno state","fresno st"],"UConn":["uconn","connecticut"],
+ "Florida Atlantic":["florida atlantic","fau"],"Cincinnati":["cincinnati"],"Alabama (13)":["alabama"],
+ "Indiana (9)":["indiana"],"BYU (8)":["byu","brigham young"],"Iowa (11)":["iowa"],"Tennessee (6)":["tennessee"],
+ "Boise State (12)":["boise state","boise st"],"Texas (5)":["texas"],"Texas Tech (10)":["texas tech"],"Miami (7)":["miami","miami (fl)","miami fl"],
+ "Appalachian State":["app state","appalachian state","appalachian st"],"Middle Tennessee":["middle tennessee","middle tennessee state","mtsu"],
+ "Western Michigan":["western michigan","w michigan"],"Texas State":["texas state","texas st"],"Delaware":["delaware"],
+ "Miami (Ohio)":["miami (oh)","miami oh","miami (ohio)","miami ohio"],"Toledo":["toledo"],"Georgia Southern":["georgia southern","ga southern"],
+ "Arizona State":["arizona state","arizona st"],"Washington (22)":["washington"],"Louisiana":["louisiana","louisiana-lafayette","ul lafayette"],
+ "Jacksonville State":["jacksonville state","jacksonville st","jax state"],"UTSA":["utsa","ut san antonio"],"Air Force":["air force"],
+ "Stanford":["stanford"],"Oregon State":["oregon state","oregon st"],"Liberty":["liberty"],"New Mexico":["new mexico"],
+ "Wyoming":["wyoming"],"Tulane":["tulane"],"San Diego State":["san diego state","san diego st"],"UNLV":["unlv"],
+ "Virginia":["virginia"],"Northwestern":["northwestern"],"James Madison":["james madison","jmu"],"Pitt":["pittsburgh","pitt"],
+ "Illinois":["illinois"],"North Carolina":["north carolina","unc"],"Marshall":["marshall"],"Central Michigan":["central michigan","c michigan"],
+ "Minnesota":["minnesota"],"UCF":["ucf","central florida"],"Army":["army"],"Virginia Tech":["virginia tech"],"Duke":["duke"],
+ "Arizona (16)":["arizona"],"East Carolina":["east carolina","ecu"],"South Carolina":["south carolina"],"Oklahoma State":["oklahoma state","oklahoma st"],
+ "Clemson":["clemson"],"Houston (18)":["houston"],"Oregon (17)":["oregon"],"Louisville":["louisville"],"Auburn (23)":["auburn"],
+ "Penn State":["penn state"],"Kentucky (24)":["kentucky"],"Utah (2)":["utah"],"Florida (19)":["florida"],"Nebraska":["nebraska"],
+ "SMU":["smu","southern methodist"],"UCLA":["ucla"],"USC (12)":["usc","southern california"],"Ole Miss (21)":["ole miss","mississippi"],
+ "Baylor":["baylor"],"Missouri":["missouri"],"Notre Dame (3)":["notre dame"],"Georgia (1)":["georgia"],"Wake Forest (4)":["wake forest"],
+ "Oklahoma (14)":["oklahoma"],"Wisconsin (25)":["wisconsin"],"Memphis":["memphis"],"Louisiana Tech":["louisiana tech","la tech"],
+ "Ohio":["ohio"],"North Dakota State":["north dakota state","north dakota st","ndsu"],"Iowa State":["iowa state","iowa st"],"LSU":["lsu"]
+};
+const MANUAL = {...(DATA.results || {})};
+let liveEvents = [], scores = {}, liveStatus = "", unmatched = [];
+const norm = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+function compNames(c){ const t = c.team || {}; return [t.location, t.shortDisplayName, t.displayName, t.name && t.location ? t.location + " " + t.name : ""].map(norm).filter(Boolean); }
+function isTeam(c, ours){ const al = ESPN[ours]; if (!al) return false; const names = compNames(c); return names.some(n => al.includes(n)) || (c.team?.displayName && al.some(a => norm(c.team.displayName) === a)); }
+function findEvent(a, b){
+  return liveEvents.find(ev => { const cs = ev.competitions?.[0]?.competitors || []; if (cs.length !== 2) return false;
+    return (isTeam(cs[0], a) && isTeam(cs[1], b)) || (isTeam(cs[0], b) && isTeam(cs[1], a)); });
+}
+function applyLive(){
+  const w = {}; scores = {}; unmatched = [];
+  for (const g of GAMES){
+    if (MANUAL[g.id]){ w[g.id] = MANUAL[g.id]; }
+    const a = side(g.t1, w), b = side(g.t2, w);
+    if (!a || !b) continue;
+    const ev = findEvent(a, b);
+    if (ev){
+      const comp = ev.competitions[0], cs = comp.competitors, done = ev.status?.type?.completed || comp.status?.type?.completed;
+      const sa = cs.find(c => isTeam(c, a)), sb = cs.find(c => isTeam(c, b));
+      if (sa?.score != null && sb?.score != null && (done || ev.status?.type?.state === "in")) scores[g.id] = {a: Number(sa.score), b: Number(sb.score), done: !!done, clock: ev.status?.type?.shortDetail || ""};
+      if (done && !w[g.id]){ const win = sa?.winner ? a : sb?.winner ? b : (Number(sa?.score) > Number(sb?.score) ? a : Number(sb?.score) > Number(sa?.score) ? b : null); if (win) w[g.id] = win; }
+    } else if (!w[g.id] && Date.parse(gameDate(g)) + 6 * 3600e3 < Date.now()) unmatched.push(g);
+  }
+  res.w = w;
+  const ts = scores[TITLE];
+  res.total = Number.isFinite(DATA.total) ? DATA.total : (ts && ts.done ? ts.a + ts.b : null);
+}
+function gameDate(g){
+  const m = {Dec:"12",Jan:"01"}; const [, mon, day] = g.d.match(/(Dec|Jan) (\d+)/) || [];
+  const yr = mon === "Jan" ? "2027" : "2026"; let [hm, ap] = g.t.split(" "); let [h, mi] = hm.split(":").map(Number);
+  if (ap === "PM" && h !== 12) h += 12; if (ap === "AM" && h === 12) h = 0;
+  return `${yr}-${m[mon]}-${String(day).padStart(2,"0")}T${String(h).padStart(2,"0")}:${String(mi).padStart(2,"0")}:00-05:00`;
+}
+const FEEDS = [
+  "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=20261212-20270126&groups=80&limit=300",
+  "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=20261212-20270126&groups=81&limit=300",
+  "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=20261212-20270126&seasontype=3&limit=300"
+];
+async function loadLive(){
+  const got = await Promise.allSettled(FEEDS.map(u => fetch(u, {cache: "no-store"}).then(r => r.ok ? r.json() : Promise.reject(r.status))));
+  const byEv = new Map();
+  for (const r of got) if (r.status === "fulfilled") for (const ev of (r.value.events || [])) byEv.set(ev.id, ev);
+  const ok = got.some(r => r.status === "fulfilled");
+  if (ok){ liveEvents = [...byEv.values()]; }
+  applyLive();
+  const t = new Date().toLocaleTimeString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
+  liveStatus = ok ? `Live scores from ESPN, checked at ${t} ET. Refreshes every 5 minutes.` : "Couldn't reach ESPN for live scores right now. Showing the last posted results.";
+  showStatus(); route();
+}
+function showStatus(){
+  let m = liveStatus; if (DATA.asof) m += ` Entries posted ${DATA.asof}.`;
+  if (unmatched.length) m += ` Waiting on a result for: ${unmatched.map(g => g.short).join(", ")}.`;
+  note(m);
+}
+window.addEventListener("hashchange", route);
+applyLive(); route(); renderRules();
+note(DATA.asof ? "Entries posted " + DATA.asof + ". Loading live scores…" : "Loading live scores…");
+loadLive(); setInterval(loadLive, 5 * 60 * 1000);
+
+}
+</script>
+</body>
+</html>

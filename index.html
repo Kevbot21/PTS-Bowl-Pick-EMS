@@ -58,11 +58,11 @@ button,input{font:inherit}
       <div><h1><b>PTS</b> Bowl Pick'Em 2026–27</h1><p id="sub">48 games · College Football Playoff counts more each round</p></div>
     </div>
     <nav class="tabs" id="tabs">
-      <a href="#standings">Standings</a><a href="#all">All Picks</a><a href="#rules">Rules</a>
+      <a href="#standings">Standings</a><a href="#upcoming">Live &amp; Upcoming</a><a href="#all">All Picks</a><a href="#rules">Rules</a>
     </nav>
   </div>
 </header>
-<div class="wrap noticebar"><div class="notice" id="notice" role="status"></div><button class="btn small" id="reload" type="button">Refresh</button></div>
+<div class="wrap noticebar"><div class="notice" id="notice" role="status"></div><label class="mepick">I'm <select id="me"></select></label><button class="btn small" id="reload" type="button">Refresh</button></div>
 
 <style>
 .view{padding:24px 0 56px}
@@ -88,9 +88,13 @@ tr.p1 td{background:var(--goldsoft)} tr.p1 .rank{color:#a9831a}
 <main class="wrap">
 <section class="view" id="v-standings">
   <div class="stats" id="stats"></div>
+  <div class="stlay">
   <div class="board">
     <h2>Leaderboard</h2>
     <p class="empty" id="lbempty" hidden></p><div class="scroll"><table id="lb"><thead><tr><th class="rank">#</th><th>Player</th><th class="num">Points</th><th class="num">Correct</th><th class="num">Max possible</th><th class="num">Playoff pts</th><th>Champion pick</th><th class="num">Tiebreaker</th></tr></thead><tbody></tbody></table></div>
+    <p class="champs" id="champs"></p>
+  </div>
+  <aside class="side" id="nextbox" aria-label="Next game"></aside>
   </div>
   <div class="split">
     <div class="board"><h2>College Football Playoff bracket</h2><div class="bracketwrap scroll"><div class="bracket" id="bracket"></div></div></div>
@@ -177,6 +181,55 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-o
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 </style>
 
+<section class="view" id="v-upcoming" hidden>
+  <div id="upwrap"></div>
+</section>
+<style>
+.stlay{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.side{position:sticky;top:12px}
+.side:empty{display:none}
+@media(max-width:1000px){.stlay{grid-template-columns:minmax(0,1fr)}.side{order:-1;position:static}}
+.side .board h2{font-size:20px}
+.up{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.up.cfp{background:var(--cfp)}
+.side .up{border:0;border-radius:0;border-bottom:1px solid var(--line);padding:12px 14px}
+.up .meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.up .meta b{color:var(--ink);font-weight:600}
+.ut{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;padding:2px 0}
+.ut:first-of-type{margin-top:6px}
+.ut .sc{font:700 22px Oswald,sans-serif;font-variant-numeric:tabular-nums}
+.ut.lead .tn,.ut.lead .sc{color:var(--okink)}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d6262f;margin-right:6px;vertical-align:1px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.bl{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);margin-top:8px}
+.bl em{font-style:normal;font-weight:600;color:var(--ink)}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:3px}
+.bar i{display:block;background:var(--navy2)}.bar i+i{background:var(--gold)}
+.odds{font-size:12px;color:var(--mute);margin-top:4px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;font-size:13px}
+.sides b{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.sides div:last-child{text-align:right}
+.out{font-size:12px;color:var(--mute);margin-top:6px}
+.mv{font-size:12px;font-weight:700;white-space:nowrap}.mv.u{color:var(--okink)}.mv.d{color:var(--badink)}
+.proj{padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.proj b{display:block;font:600 15px Oswald,sans-serif;letter-spacing:.02em;margin-bottom:4px}
+.proj .pr{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.side .go{display:block;margin:12px 14px 14px;text-align:center;text-decoration:none;line-height:28px}
+.mepick{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);flex:none;margin:0}
+.mepick select{min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);padding:4px 8px;font:inherit;max-width:44vw}
+@media(max-width:700px){.noticebar{flex-wrap:wrap}.noticebar .notice{flex-basis:100%}}
+tr.me td:first-child{box-shadow:inset 5px 0 0 var(--gold)}
+mark.mine{background:var(--goldsoft);color:inherit;border-radius:3px;padding:0 3px;font-weight:700}
+.you{font-size:13px;margin-top:8px}
+.grid th.pl.me{background:var(--goldsoft)}.grid td.mec{box-shadow:inset 2px 0 0 var(--gold),inset -2px 0 0 var(--gold)}
+.tag{font:600 11px Inter,sans-serif;color:var(--mute);border:1px solid var(--line);border-radius:20px;padding:1px 7px;margin-left:6px;white-space:nowrap;vertical-align:1px}
+.champs{padding:12px 18px;margin:0;font-size:14px;border-top:1px solid var(--line)}
+.champs:empty{display:none}
+.champs b{font:600 15px Oswald,sans-serif;letter-spacing:.02em;margin-right:6px}
+.champs .gone{text-decoration:line-through;color:var(--mute)}
+.upnote{padding:10px 18px 0;margin:0}
+</style>
+
 <section class="view" id="v-rules" hidden>
   <div class="panel"><h2>How the pool works</h2><div class="in" id="rulesbody"></div></div>
 </section>
@@ -206,7 +259,13 @@ const TITLE = "g11";
 let cfg = {deadline: DEF.deadline, points: {...DEF.points, ...(DATA.points || {})}};
 let res = {w: {...(DATA.results || {})}, total: Number.isFinite(DATA.total) ? DATA.total : null};
 let entries = Object.fromEntries((DATA.entries || []).map((e, i) => ["p" + i, e]));
-const myId = null, editor = false;
+let myId = null; const editor = false;
+// "I'm…" picker: remembered by name in this browser, so it survives entries being re-posted.
+const ME_KEY = "ptsPickemMe";
+function loadMe(){ let n = ""; try { n = localStorage.getItem(ME_KEY) || ""; } catch {} const hit = Object.entries(entries).find(([, e]) => e.name === n); myId = hit ? hit[0] : null; }
+const myName = () => myId ? entries[myId].name : null;
+const nameList = arr => arr.map(n => n === myName() ? `<mark class="mine">${esc(n)}</mark>` : esc(n)).join(", ");
+const outTag = (r, top) => r.max < top ? ` <span class="tag" title="Max possible is below the leader's current points">Out of 1st</span>` : "";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -260,12 +319,16 @@ function renderStandings(){
   const tb = $("#lb tbody");
   $("#lb").hidden = !rows.length; $("#lbempty").hidden = !!rows.length;
   $("#lbempty").textContent = "Entries will be posted here once everyone's picks are in.";
-  tb.innerHTML = rows.map(r => `<tr class="${r.rank === 1 && done ? "p1" : ""}">
-    <td class="rank">${r.rank}</td><td class="who">${esc(r.name)}${r.id === myId ? " (you)" : ""}</td>
+  const top = rows[0]?.s ?? 0;
+  tb.innerHTML = rows.map(r => `<tr class="${r.rank === 1 && done ? "p1" : ""} ${r.id === myId ? "me" : ""}">
+    <td class="rank">${r.rank}</td><td class="who">${esc(r.name)}${r.id === myId ? " (you)" : ""}${outTag(r, top)}</td>
     <td class="num pts">${r.s}</td><td class="num">${r.c}</td><td class="num">${r.max}</td><td class="num">${r.cfp}</td>
     <td>${esc(r.champ || "—")}</td>
     <td class="num">${show && r.tb !== null ? esc(r.tb) + (r.diff !== null ? ` (±${r.diff})` : "") : "—"}</td></tr>`).join("");
-  renderBracket(); renderBowlRes();
+  const L = lostSet(), cm = new Map();
+  for (const e of Object.values(entries)){ const c = (e.picks || {})[TITLE]; if (c) cm.set(c, (cm.get(c) || 0) + 1); }
+  $("#champs").innerHTML = cm.size ? `<b>Champion picks</b>${[...cm].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t, n]) => `<span class="${L.has(t) ? "gone" : ""}">${esc(short(t))} ${n}</span>`).join(" · ")}` : "";
+  renderBracket(); renderBowlRes(); renderSide();
 }
 function renderBracket(){
   const titles = ["First Round","Quarterfinals","Semifinals","Championship"];
@@ -291,12 +354,12 @@ function renderAll(){
   const rows = ranked(); if (!rows.length){ box.innerHTML = `<p class="empty">No entries yet.</p>`; return; }
   const L = lostSet();
   const cell = (g, id) => { const p = (entries[id].picks || {})[g.id], w = res.w[g.id];
-    const cls = !p ? "" : w ? (p === w ? "ok" : "bad") : (L.has(p) ? "dead" : "");
+    const cls = (!p ? "" : w ? (p === w ? "ok" : "bad") : (L.has(p) ? "dead" : "")) + (id === myId ? " mec" : "");
     return `<td class="${cls}">${esc(p || "")}</td>`; };
   const rowFor = g => `<tr class="${g.r !== "Bowl" ? "cfp" : ""}"><td class="gm">${g.n}. ${esc(g.short)} <span class="ptag">${pts(g)}</span></td><td>${esc(res.w[g.id] || "")}</td>${rows.map(r => cell(g, r.id)).join("")}</tr>`;
   const sep = t => `<tr class="sep"><td class="gm">${t}</td><td colspan="${rows.length + 1}"></td></tr>`;
   box.innerHTML = `<div class="legend"><span><i style="background:var(--ok)"></i>Correct</span><span><i style="background:var(--bad)"></i>Wrong</span><span><i style="background:var(--line)"></i>Struck through: team already out</span></div>
-  <div class="gridbox"><table class="grid"><thead><tr><th>Game</th><th>Winner</th>${rows.map(r => `<th class="pl">${esc(r.name)} · ${r.s}</th>`).join("")}</tr></thead><tbody>
+  <div class="gridbox"><table class="grid"><thead><tr><th>Game</th><th>Winner</th>${rows.map(r => `<th class="pl ${r.id === myId ? "me" : ""}">${esc(r.name)} · ${r.s}</th>`).join("")}</tr></thead><tbody>
   ${sep("College Football Playoff")}${GAMES.filter(g => g.r !== "Bowl").map(rowFor).join("")}${sep("Bowl games")}${GAMES.filter(g => g.r === "Bowl").map(rowFor).join("")}</tbody></table></div>`;
 }
 
@@ -310,18 +373,138 @@ function renderRules(){
   <p><b>Playoff picks work like a bracket.</b> Your quarterfinal, semifinal and title game options come from your own earlier picks. If a team you picked gets knocked out, every later pick of that team scores 0, the same as March Madness.</p>
   <p><b>Tiebreaker:</b> closest guess to the combined final score of the National Championship.</p>
   <p><b>Results</b> come in automatically from ESPN's live scoreboard, so the standings update as games finish.</p>
-  <p><b>Max possible</b> on the leaderboard is your points so far plus every remaining pick that can still come true.</p>`;
+  <p><b>Max possible</b> on the leaderboard is your points so far plus every remaining pick that can still come true. <b>Out of 1st</b> means your max possible has dropped below the leader's current points.</p>
+  <p><b>Live &amp; Upcoming</b> shows who picked which side of each game, the betting line, and, while games are on, what the leaderboard would look like if every live game ended at its current score. Choose your name in the <b>I'm</b> box to highlight your picks. It's remembered in this browser only.</p>`;
+}
+
+/* ---------- Live & upcoming ---------- */
+// Odds are DraftKings via ESPN's feed; live games also get ESPN's in-game win probability.
+let extra = {};
+const amer = v => { const n = Number(String(v ?? "").replace("+", "")); return v != null && v !== "" && Number.isFinite(n) && n !== 0 ? n : null; };
+const impl = ml => ml > 0 ? 100 / (ml + 100) : -ml / (-ml + 100);
+const fmtMl = v => v > 0 ? "+" + v : String(v);
+const short = t => String(t).replace(/\s*\(\d+\)$/, "");
+const ET = t => new Date(t).toLocaleString("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) + " ET";
+function gameInfo(g){
+  const a = side(g.t1, res.w), b = side(g.t2, res.w);
+  const ev = a && b ? findEvent(a, b) : null;
+  const cs = ev?.competitions?.[0]?.competitors || [];
+  const ca = ev ? cs.find(c => isTeam(c, a)) : null;
+  const st = ev?.status?.type?.state || "pre";
+  const when = ev?.date ? Date.parse(ev.date) : Date.parse(gameDate(g));
+  let odds = null;
+  if (ev){
+    const o = ev.competitions[0].odds?.[0], ex = extra[ev.id] || {}, aHome = ca?.homeAway === "home";
+    const ml = s => { const m = o?.moneyline?.[s]; return amer(m?.current?.odds) ?? ex["ml_" + s] ?? amer(m?.close?.odds) ?? amer(m?.open?.odds); };
+    const mh = ml("home"), ma = ml("away");
+    let pA = null;
+    if (mh != null && ma != null){ const ph = impl(mh), pa = impl(ma), home = ph / (ph + pa); pA = aHome ? home : 1 - home; }
+    const wpA = Number.isFinite(ex.wpHome) ? (aHome ? ex.wpHome : 1 - ex.wpHome) : null;
+    if (o || ex.details || wpA != null) odds = {details: ex.details || o?.details || "", ou: ex.ou ?? o?.overUnder ?? null,
+      mlA: aHome ? mh : ma, mlB: aHome ? ma : mh, pA, wpA, provider: o?.provider?.displayName || "DraftKings"};
+  }
+  return {a, b, ev, st, when, sc: scores[g.id] || null, odds};
+}
+function pending(){
+  return GAMES.filter(g => !res.w[g.id]).map(g => ({g, i: gameInfo(g)})).filter(p => p.i.st !== "post")
+    .sort((p, q) => (q.i.st === "in") - (p.i.st === "in") || p.i.when - q.i.when || p.g.n - q.g.n);
+}
+function tally(g){
+  const m = new Map();
+  for (const e of Object.values(entries)){ const p = (e.picks || {})[g.id]; if (!p) continue; if (!m.has(p)) m.set(p, []); m.get(p).push(e.name || "Unnamed"); }
+  return m;
+}
+function splitBar(pA, la, lb, title){
+  if (pA == null || !Number.isFinite(pA)) return "";
+  const a = Math.round(pA * 100);
+  return `<div class="bl"><span><em>${esc(la)}</em> ${a}%</span><span>${esc(title)}</span><span>${100 - a}% <em>${esc(lb)}</em></span></div>
+  <div class="bar" role="img" aria-label="${esc(title)}: ${esc(la)} ${a}%, ${esc(lb)} ${100 - a}%"><i style="width:${a}%"></i><i style="width:${100 - a}%"></i></div>`;
+}
+function gameCard(g, i){
+  const live = i.st === "in", sc = i.sc, la = i.a || sideLabel(g.t1), lb = i.b || sideLabel(g.t2);
+  const lead = sc && sc.a !== sc.b ? (sc.a > sc.b ? "a" : "b") : "";
+  let h = `<div class="meta"><b>${esc(g.name)}</b><span class="ptag">${pts(g)} pt${pts(g) > 1 ? "s" : ""}</span></div>
+  <div class="meta"><span>${live ? `<span class="livedot"></span>LIVE · ${esc(sc?.clock || "In progress")}` : esc(ET(i.when))}</span><span>${esc(g.tv || "")}</span></div>
+  <div class="ut ${lead === "a" ? "lead" : ""}"><span class="tn">${esc(la)}</span>${sc ? `<span class="sc">${sc.a}</span>` : ""}</div>
+  <div class="ut ${lead === "b" ? "lead" : ""}"><span class="tn">${esc(lb)}</span>${sc ? `<span class="sc">${sc.b}</span>` : ""}</div>`;
+  const o = i.odds;
+  if (o){
+    if (live) h += splitBar(o.wpA, short(la), short(lb), "ESPN win prob.");
+    h += splitBar(o.pA, short(la), short(lb), "Betting line");
+    const bits = [o.details, o.ou != null ? "O/U " + o.ou : "", o.mlA != null && o.mlB != null ? `ML ${fmtMl(o.mlA)} / ${fmtMl(o.mlB)}` : ""].filter(Boolean);
+    if (bits.length) h += `<div class="odds">${esc(o.provider)}: ${esc(bits.join(" · "))}</div>`;
+  }
+  const m = tally(g), mine = myId ? (entries[myId].picks || {})[g.id] : null;
+  if (mine) h += `<div class="you">Your pick: <b>${esc(short(mine))}</b>${i.a && i.b && mine !== i.a && mine !== i.b ? " (no longer in this game)" : ""}</div>`;
+  if (i.a && i.b){
+    const A = m.get(i.a) || [], B = m.get(i.b) || [], out = [...m].filter(([t]) => t !== i.a && t !== i.b);
+    if (A.length + B.length) h += splitBar(A.length / (A.length + B.length), short(la), short(lb), "Pool picks");
+    h += `<div class="sides"><div><b>${esc(short(la))} (${A.length})</b>${nameList(A) || "—"}</div><div><b>${esc(short(lb))} (${B.length})</b>${nameList(B) || "—"}</div></div>`;
+    if (out.length) h += `<div class="out">No points possible here: ${out.map(([t, n]) => `${nameList(n)} (picked ${esc(short(t))})`).join("; ")}</div>`;
+  } else if (m.size){
+    h += `<div class="out">Pool picks: ${[...m].sort((x, y) => y[1].length - x[1].length).map(([t, n]) => `${esc(short(t))} ${n.length}`).join(" · ")}</div>`;
+  }
+  return `<div class="up ${g.r !== "Bowl" ? "cfp" : ""}">${h}</div>`;
+}
+// Standings as if every live game ended at its current score. Tied games are left undecided.
+function projection(){
+  const proj = {}, used = [];
+  for (const g of GAMES){
+    if (res.w[g.id]) continue; const s = scores[g.id]; if (!s || s.done || s.a === s.b) continue;
+    proj[g.id] = s.a > s.b ? side(g.t1, res.w) : side(g.t2, res.w); used.push(g);
+  }
+  if (!used.length) return null;
+  const before = Object.fromEntries(ranked().map(r => [r.id, r]));
+  const save = res.w; res.w = {...save, ...proj}; const rows = ranked(); res.w = save;
+  rows.forEach(r => { r.was = before[r.id].rank; r.gain = r.s - before[r.id].s; });
+  return {rows, used, proj};
+}
+const mv = r => { const d = r.was - r.rank; return d > 0 ? ` <span class="mv u">▲${d}</span>` : d < 0 ? ` <span class="mv d">▼${-d}</span>` : ""; };
+// Top three, plus your own line if you're not in it.
+function projLines(rows){
+  const line = r => `<div class="pr"><span>${r.rank}. ${r.id === myId ? `<mark class="mine">${esc(r.name)}</mark>` : esc(r.name)}${mv(r)}</span><span>${r.s} pts</span></div>`;
+  const me = rows.findIndex(r => r.id === myId);
+  return rows.slice(0, 3).map(line).join("") + (me > 2 ? `<div class="pr"><span>…</span></div>` + line(rows[me]) : "");
+}
+function renderSide(){
+  const box = $("#nextbox"), list = pending();
+  if (!list.length){ box.innerHTML = ""; return; }
+  const live = list.filter(p => p.i.st === "in");
+  const show = live.length ? live : list.filter(p => p.i.when === list[0].i.when).slice(0, 2);
+  const pr = live.length ? projection() : null;
+  box.innerHTML = `<div class="board"><h2>${live.length ? "Live now" : "Next up"}</h2>${show.map(p => gameCard(p.g, p.i)).join("")}
+  ${pr ? `<div class="proj"><b>If it ended now</b>${projLines(pr.rows)}</div>` : ""}
+  <a class="btn primary go" href="#upcoming">${live.length ? "Live leaderboard and what's next" : "All upcoming games"} →</a></div>`;
+}
+function renderUpcoming(){
+  const list = pending(), live = list.filter(p => p.i.st === "in"), next = list.filter(p => p.i.st !== "in").slice(0, 8);
+  let h = "";
+  if (live.length){
+    h += `<div class="sec"><h2>Live now</h2><span>Scores and odds refresh every minute</span></div><div class="games">${live.map(p => gameCard(p.g, p.i)).join("")}</div>`;
+    const pr = projection();
+    if (pr){
+      const why = pr.used.map(g => { const s = scores[g.id]; return `${esc(short(pr.proj[g.id]))} wins the ${esc(g.short)} ${Math.max(s.a, s.b)}–${Math.min(s.a, s.b)}`; }).join("; ");
+      h += `<div class="board" style="margin-top:20px"><h2>Leaderboard if it ended now</h2><p class="hint upnote">Assumes ${why}.${live.length > pr.used.length ? " Tied games are left undecided." : ""}</p>
+      <div class="scroll"><table><thead><tr><th class="rank">#</th><th>Player</th><th class="num">Points</th><th class="num">Move</th><th class="num">Max possible</th></tr></thead><tbody>
+      ${pr.rows.map(r => `<tr class="${r.rank === 1 ? "p1" : ""} ${r.id === myId ? "me" : ""}"><td class="rank">${r.rank}</td><td class="who">${esc(r.name)}${r.id === myId ? " (you)" : ""}${outTag(r, pr.rows[0].s)}</td><td class="num pts">${r.s}${r.gain ? ` <span class="mv u">+${r.gain}</span>` : ""}</td><td class="num">${mv(r) || "—"}</td><td class="num">${r.max}</td></tr>`).join("")}
+      </tbody></table></div></div>`;
+    } else h += `<p class="hint">The projected leaderboard shows up once a live game has a leader.</p>`;
+  }
+  h += `<div class="sec"><h2>Up next</h2><span>${next.length ? `Next ${next.length} game${next.length > 1 ? "s" : ""}` : "No games left"}</span></div>
+  ${next.length ? `<div class="games">${next.map(p => gameCard(p.g, p.i)).join("")}</div>` : ""}
+  <p class="hint">Betting lines are DraftKings via ESPN, shown only as a read on who the market favors. The percentages convert the moneyline into win chances with the sportsbook's cut removed. ESPN win probability is ESPN's own in-game model. Odds usually post a few days before kickoff.</p>`;
+  $("#upwrap").innerHTML = h;
 }
 
 /* ---------- Routing ---------- */
-const VIEWS = ["standings","all","rules"];
+const VIEWS = ["standings","upcoming","all","rules"];
 function route(){
   let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = "standings";
   for (const x of VIEWS) $("#v-" + x).hidden = x !== v;
   for (const a of document.querySelectorAll("#tabs a")){ if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   renderView(v);
 }
-function renderView(v){ ({standings: renderStandings, all: renderAll, rules: renderRules})[v](); }
+function renderView(v){ ({standings: renderStandings, upcoming: renderUpcoming, all: renderAll, rules: renderRules})[v](); }
 /* ---------- Live results from ESPN ---------- */
 // Our team name -> exact names ESPN may use for that team (location or short name), lowercased.
 const ESPN = {
@@ -386,13 +569,21 @@ const MON = {Dec:"12", Jan:"01"};
 const DAYS = [...new Set(GAMES.map(g => { const [, mon, day] = g.d.match(/(Dec|Jan) (\d+)/); return (mon === "Jan" ? "2027" : "2026") + MON[mon] + String(day).padStart(2, "0"); }))].sort();
 const FCS_DAYS = new Set(["20261212", "20270102"]);  // games with an FCS team (Celebration Bowl, Arizona Bowl)
 const BASE = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?limit=300&dates=";
+const SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=";
 const evMap = new Map();
 let firstLoad = true;
 function todayET(){ const p = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date()); return p.replace(/-/g, ""); }
-async function loadLive(){
+// Check every minute while a pool game is on (or past its kickoff and not final), otherwise every 5 minutes.
+let timer = 0;
+function hot(){ const now = Date.now();
+  return GAMES.some(g => { if (res.w[g.id]) return false; if (scores[g.id] && !scores[g.id].done) return true;
+    const k = Date.parse(gameDate(g)); return k < now && now - k < 5 * 3600e3; }); }
+async function loadLive(){ try { await fetchLive(); } finally { clearTimeout(timer); timer = setTimeout(loadLive, (hot() ? 60 : 300) * 1000); } }
+async function fetchLive(){
   const today = todayET();
   let days = DAYS.filter(d => d <= today);
   if (!firstLoad) days = days.slice(-2);          // after the first load, only re-check the latest two game days
+  days = days.concat(DAYS.filter(d => d > today).slice(0, 4));   // plus the next four game days, for matchups and odds
   const urls = [];
   for (const d of days){ urls.push(BASE + d + "&groups=80"); if (FCS_DAYS.has(d)) urls.push(BASE + d + "&groups=81"); }
   const got = await Promise.allSettled(urls.map(u => fetch(u, {cache: "no-store"}).then(r => r.ok ? r.json() : Promise.reject(r.status))));
@@ -401,8 +592,14 @@ async function loadLive(){
   if (ok) firstLoad = false;
   liveEvents = [...evMap.values()];
   applyLive();
+  // In-game extras (ESPN win probability, latest line) for pool games that are live right now.
+  const liveIds = GAMES.filter(g => scores[g.id] && !scores[g.id].done).map(g => gameInfo(g).ev?.id).filter(Boolean);
+  const sums = await Promise.allSettled(liveIds.map(id => fetch(SUMMARY + id, {cache: "no-store"}).then(r => r.ok ? r.json() : Promise.reject(r.status))));
+  extra = {};
+  sums.forEach((r, k) => { if (r.status !== "fulfilled") return; const s = r.value, pc = s.pickcenter?.[0];
+    extra[liveIds[k]] = {wpHome: Number(s.winprobability?.at(-1)?.homeWinPercentage), ml_home: amer(pc?.homeTeamOdds?.moneyLine), ml_away: amer(pc?.awayTeamOdds?.moneyLine), details: pc?.details, ou: pc?.overUnder}; });
   const t = new Date().toLocaleTimeString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
-  liveStatus = ok ? `Live scores from ESPN, checked at ${t} ET. Refreshes every 5 minutes.` : "Couldn't reach ESPN for live scores right now. Showing the last posted results.";
+  liveStatus = ok ? `Live scores from ESPN, checked at ${t} ET. Refreshes every ${hot() ? "minute while games are on" : "5 minutes"}.` : "Couldn't reach ESPN for live scores right now. Showing the last posted results.";
   showStatus(); route();
 }
 function showStatus(){
@@ -411,9 +608,13 @@ function showStatus(){
   note(m);
 }
 window.addEventListener("hashchange", route);
+const meSel = $("#me");
+meSel.innerHTML = `<option value="">Pick your name</option>` + Object.values(entries).map(e => e.name || "").filter(Boolean).sort((a, b) => a.localeCompare(b)).map(n => `<option>${esc(n)}</option>`).join("");
+loadMe(); meSel.value = myName() || "";
+meSel.addEventListener("change", () => { try { if (meSel.value) localStorage.setItem(ME_KEY, meSel.value); else localStorage.removeItem(ME_KEY); } catch {} loadMe(); route(); });
 applyLive(); route(); renderRules();
 note(DATA.asof ? "Entries posted " + DATA.asof + ". Loading live scores…" : "Loading live scores…");
-loadLive(); setInterval(loadLive, 5 * 60 * 1000);
+loadLive();
 $("#reload").addEventListener("click", () => location.reload());
 let lastHide = 0;
 document.addEventListener("visibilitychange", () => { if (document.hidden){ lastHide = Date.now(); return; }

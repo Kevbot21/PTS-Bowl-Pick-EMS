@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PTS Bowl Pick'Em 2026–27</title>
-<meta name="claude:search" content="A live college football bowl pick'em pool for the 2026–27 season. It shows the leaderboard, the College Football Playoff bracket, bowl results and every entry's picks for 48 games, marked right, wrong or busted. Results update automatically from live scores. Styled like an official game-day program in navy and gold.">
+<meta name="claude:search" content="A live college football bowl pick'em pool for the 2026–27 season. It shows the leaderboard, the College Football Playoff bracket, bowl results and every entry's picks for 48 games, marked right, wrong or busted, plus each player's chances and paths to 1st, top 3 and top 8. Results update automatically from live scores. Styled like an official game-day program in navy and gold.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -58,7 +58,7 @@ button,input{font:inherit}
       <div><h1><b>PTS</b> Bowl Pick'Em 2026–27</h1><p id="sub">48 games · College Football Playoff counts more each round</p></div>
     </div>
     <nav class="tabs" id="tabs">
-      <a href="#standings">Standings</a><a href="#upcoming">Live &amp; Upcoming</a><a href="#all">All Picks</a><a href="#rules">Rules</a>
+      <a href="#standings">Standings</a><a href="#upcoming">Live &amp; Upcoming</a><a href="#all">All Picks</a><a href="#paths">What It Takes</a><a href="#rules">Rules</a>
     </nav>
   </div>
 </header>
@@ -230,7 +230,43 @@ mark.mine{background:var(--goldsoft);color:inherit;border-radius:3px;padding:0 3
 .upnote{padding:10px 18px 0;margin:0}
 </style>
 
+<section class="view" id="v-paths" hidden>
+  <div id="pathwrap"></div>
+</section>
+<style>
+.ptab td,.ptab th{white-space:nowrap}
+.ptab th.pc,.ptab td.pc{text-align:center;width:96px}
+.ptab td.pc{font:600 15px Inter,sans-serif;background:color-mix(in srgb,var(--gold) var(--a,0%),transparent)}
+.ptab td.pc.lock{background:var(--ok);color:var(--okink)}
+.ptab td.pc.out{color:var(--mute);background:transparent}
+.ptab td.pc sup{font-size:10px;margin-left:2px;color:var(--mute)}
+.ptab tr[data-who]{cursor:pointer}
+.ptab tr[data-who]:hover td,.ptab tr[data-who]:focus-visible td{background-color:color-mix(in srgb,var(--navy2) 8%,transparent)}
+.ptab tr.sel td.who{box-shadow:inset 4px 0 0 var(--gold)}
+.ptab tr:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.pdet{margin-top:20px}
+.pdet .in{padding:16px 18px}
+.pctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pctl label{display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
+.pctl select{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);padding:4px 10px;font:inherit}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg .btn.on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:inset 0 -3px 0 var(--gold)}
+.verdict{font-size:17px;margin:4px 0 8px;padding:12px 14px;border-radius:10px;background:var(--cfp)}
+.verdict.good{background:var(--ok);color:var(--okink)}
+.verdict.bad{background:var(--bad);color:var(--badink)}
+.ph{font-size:20px;margin:20px 0 4px}
+.must{margin:6px 0 0;padding-left:20px}
+.must li{padding:4px 0}
+.dt{color:var(--mute);font-size:12px}
+.root td.up{color:var(--okink);font-weight:700}
+.root td.dn{color:var(--badink)}
+.root td{vertical-align:top}
+@media(max-width:600px){.ptab th,.ptab td{padding:8px 6px}.ptab th.pc,.ptab td.pc{width:auto;font-size:13px}.ptab .mx{display:none}
+  .root th,.root td{white-space:normal}.root td:first-child{min-width:110px}}
+</style>
+
 <section class="view" id="v-rules" hidden>
+
   <div class="panel"><h2>How the pool works</h2><div class="in" id="rulesbody"></div></div>
 </section>
 
@@ -374,6 +410,7 @@ function renderRules(){
   <p><b>Tiebreaker:</b> closest guess to the combined final score of the National Championship.</p>
   <p><b>Results</b> come in automatically from ESPN's live scoreboard, so the standings update as games finish.</p>
   <p><b>Max possible</b> on the leaderboard is your points so far plus every remaining pick that can still come true. <b>Out of 1st</b> means your max possible has dropped below the leader's current points.</p>
+  <p><b>What It Takes</b> shows each player's chances of finishing 1st, top 3 and top 8, which games they must win, and who to root for. <b>Locked</b> and <b>Out</b> are certain; the percentages are estimates from simulating the remaining games.</p>
   <p><b>Live &amp; Upcoming</b> shows who picked which side of each game, the betting line, and, while games are on, what the leaderboard would look like if every live game ended at its current score. Choose your name in the <b>I'm</b> box to highlight your picks. It's remembered in this browser only.</p>`;
 }
 
@@ -496,15 +533,172 @@ function renderUpcoming(){
   $("#upwrap").innerHTML = h;
 }
 
+/* ---------- What it takes ---------- */
+// For each player: can they still finish 1st / top 3 / top 8, how likely is it, and which games decide it.
+// "Locked" and "Out" are exact: every possible bracket outcome is checked, and for bowl games the result that helps
+// (or hurts) a player most is always the one where their own pick wins (or loses). Chances come from simulations.
+const TARGETS = [{k: 1, label: "1st place"}, {k: 3, label: "Top 3"}, {k: 8, label: "Top 8"}];
+const SIMS = 20000;
+let pathWho = null, pathK = null, pathCache = null;
+function rngFrom(seed){ return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function pathModel(){
+  const ids = Object.keys(entries), P = ids.map(id => entries[id].picks || {}), n = ids.length;
+  const rem = GAMES.filter(g => !res.w[g.id]);
+  const base = new Array(n).fill(0);
+  for (const g of GAMES){ const w = res.w[g.id]; if (w) for (let i = 0; i < n; i++) if (P[i][g.id] === w) base[i] += pts(g); }
+  // Win chance for team a in game g when the matchup is a vs b.
+  const info = Object.fromEntries(rem.map(g => [g.id, gameInfo(g)]));
+  const prob = (g, a, b) => { const i = info[g.id], o = i?.odds;
+    if (!o || i.a !== a || i.b !== b) return 0.5;
+    const p = i.st === "in" && Number.isFinite(o.wpA) ? o.wpA : o.pA; return Number.isFinite(p) ? Math.min(0.99, Math.max(0.01, p)) : 0.5; };
+  // Every way the remaining playoff games can go.
+  const cfp = rem.filter(g => g.r !== "Bowl"), bowls = rem.filter(g => g.r === "Bowl"), brackets = [];
+  (function walk(k, W){ if (k === cfp.length){ brackets.push(W); return; }
+    const g = cfp[k], a = side(g.t1, W), b = side(g.t2, W);
+    for (const t of [a, b]) if (t) walk(k + 1, {...W, [g.id]: t}); })(0, {...res.w});
+  const ou = info[TITLE]?.odds?.ou, tbMean = Number.isFinite(Number(ou)) ? Number(ou) : 50;
+  const key = JSON.stringify([res.w, rem.map(g => { const i = info[g.id]; return i?.odds ? [i.a, i.b, Math.round(100 * prob(g, i.a, i.b))] : 0; }), n]);
+  return {ids, P, n, rem, cfp, bowls, base, prob, brackets, tbMean, key};
+}
+function totalsFor(M, W){ const t = M.base.slice(); for (const g of M.rem){ const w = W[g.id]; if (w) for (let i = 0; i < M.n; i++) if (M.P[i][g.id] === w) t[i] += pts(g); } return t; }
+const aheadOf = (t, i, orTied) => t.reduce((c, v, j) => c + (j !== i && (orTied ? v >= t[i] : v > t[i]) ? 1 : 0), 0);
+// Best or worst finish for player i over every outcome; avoid = {gameId: team that must NOT win}.
+function extremeFinish(M, i, best, avoid = {}){
+  let out = null;
+  for (const Wc of M.brackets){
+    if (M.cfp.some(g => avoid[g.id] && Wc[g.id] === avoid[g.id])) continue;
+    const W = {...Wc};
+    for (const g of M.bowls){ const mine = M.P[i][g.id], other = mine === g.t1 ? g.t2 : g.t1;
+      W[g.id] = avoid[g.id] === mine ? other : best ? mine : other; }
+    const t = totalsFor(M, W), strict = aheadOf(t, i, false), loose = aheadOf(t, i, true);
+    if (!out || (best ? (strict < out.strict || (strict === out.strict && loose < out.loose)) : (loose > out.loose || (loose === out.loose && strict > out.strict))))
+      out = {strict, loose, W, t};
+  }
+  return out;
+}
+function runSims(M){
+  const R = M.rem.length, pos = new Uint8Array(SIMS * M.n), won = new Array(SIMS * R), rnd = rngFrom(20261212);
+  const tb = M.ids.map(id => Number.isFinite(entries[id].tb) ? entries[id].tb : null);
+  const order = [...Array(M.n).keys()];
+  for (let s = 0; s < SIMS; s++){
+    const W = {...res.w};
+    for (let r = 0; r < R; r++){ const g = M.rem[r], a = side(g.t1, W), b = side(g.t2, W); const w = rnd() < M.prob(g, a, b) ? a : b; W[g.id] = w; won[s * R + r] = w; }
+    const t = totalsFor(M, W);
+    let u = 0, v = 0; while (!u) u = rnd(); v = rnd();
+    const T = Math.round(M.tbMean + 14 * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v));
+    const jit = order.map(() => rnd());
+    order.sort((x, y) => t[y] - t[x] || (tb[x] === null ? 1e9 : Math.abs(tb[x] - T)) - (tb[y] === null ? 1e9 : Math.abs(tb[y] - T)) || jit[x] - jit[y]);
+    order.forEach((p, k) => { pos[s * M.n + p] = k + 1; });
+  }
+  return {pos, won, R};
+}
+function pathData(){
+  const M = pathModel();
+  if (pathCache && pathCache.key === M.key) return pathCache;
+  const sims = M.rem.length ? runSims(M) : null;
+  const stat = M.ids.map((id, i) => {
+    const b = extremeFinish(M, i, true), w = extremeFinish(M, i, false);
+    const byK = {};
+    for (const {k} of TARGETS){
+      let hits = 0; if (sims) for (let s = 0; s < SIMS; s++) if (sims.pos[s * M.n + i] <= k) hits++;
+      const locked = w.loose <= k - 1, out = b.strict > k - 1, tieOnly = !out && b.loose > k - 1;
+      byK[k] = {locked, out, tieOnly, pct: sims ? hits / SIMS : (locked ? 1 : 0)};
+    }
+    return {id, i, best: b, worst: w, byK};
+  });
+  pathCache = {key: M.key, M, sims, stat};
+  return pathCache;
+}
+const pctTxt = (p, alive) => p >= 0.995 && !alive ? ">99%" : p >= 0.995 ? ">99%" : (p < 0.005 && (p > 0 || alive)) ? "<1%" : Math.round(p * 100) + "%";
+function pathCell(c){
+  if (c.locked) return `<td class="pc lock" title="Guaranteed">✓ Locked</td>`;
+  if (c.out) return `<td class="pc out" title="Can't happen anymore">Out</td>`;
+  const a = Math.round(Math.max(0.06, c.pct) * 100);
+  return `<td class="pc" style="--a:${a}%">${pctTxt(c.pct, true)}${c.tieOnly ? `<sup title="Only possible through a tie on points, decided by the tiebreaker">TB</sup>` : ""}</td>`;
+}
+function renderPaths(){
+  const box = $("#pathwrap");
+  if (!Object.keys(entries).length){ box.innerHTML = `<p class="empty">Entries will be posted here once everyone's picks are in.</p>`; return; }
+  if (!pathCache || pathCache.key !== pathModel().key){
+    if (!box.querySelector(".ptab")) box.innerHTML = `<p class="empty">Running the numbers…</p>`;
+    clearTimeout(renderPaths.t); renderPaths.t = setTimeout(() => { pathData(); if (location.hash === "#paths") renderPaths(); }, 30); return;
+  }
+  const D = pathData(), M = D.M, rows = ranked(), byId = Object.fromEntries(D.stat.map(s => [s.id, s]));
+  if (!pathWho || !entries[pathWho]) pathWho = myId || rows[0].id;
+  const S = byId[pathWho], name = entries[pathWho].name || "Unnamed";
+  if (!pathK || !TARGETS.some(t => t.k === pathK)) pathK = (TARGETS.find(t => !S.byK[t.k].locked && !S.byK[t.k].out) || TARGETS[2]).k;
+  const remPts = M.rem.reduce((a, g) => a + pts(g), 0);
+  let h = `<div class="sec"><h2>What it takes</h2><span>${M.rem.length} games and ${remPts} points left</span></div>`;
+  if (!M.rem.length){ box.innerHTML = h + `<p class="empty">Every game is final. The Standings tab has the final order.</p>`; return; }
+  h += `<div class="board"><h2>Chances to finish</h2><div class="scroll"><table class="ptab"><thead><tr><th class="rank">#</th><th>Player</th><th class="num">Points</th><th class="num mx">Max</th>${TARGETS.map(t => `<th class="pc">${t.label}</th>`).join("")}</tr></thead><tbody>
+  ${rows.map(r => { const s = byId[r.id]; return `<tr data-who="${esc(r.id)}" class="${r.id === pathWho ? "sel" : ""} ${r.id === myId ? "me" : ""}" tabindex="0"><td class="rank">${r.rank}</td><td class="who">${esc(r.name)}${r.id === myId ? " (you)" : ""}</td><td class="num">${r.s}</td><td class="num mx">${r.max}</td>${TARGETS.map(t => pathCell(s.byK[t.k])).join("")}</tr>`; }).join("")}
+  </tbody></table></div><p class="hint upnote">Tap a player to see exactly what they need. <b>Locked</b> and <b>Out</b> are certain. Percentages come from ${SIMS.toLocaleString()} simulated finishes of the remaining games, using the betting line where ESPN has one and a coin flip where it doesn't, with ties broken by the tiebreaker.</p></div>`;
+  // Detail for one player.
+  const c = S.byK[pathK], k = pathK, tl = TARGETS.find(t => t.k === k).label.toLowerCase();
+  h += `<div class="board pdet"><h2>${esc(name)}: ${esc(TARGETS.find(t => t.k === k).label)}</h2><div class="in">
+  <div class="pctl"><label>Player <select id="pwho">${rows.map(r => `<option value="${esc(r.id)}" ${r.id === pathWho ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>
+  <div class="seg" role="group" aria-label="Goal">${TARGETS.map(t => `<button type="button" class="btn small ${t.k === k ? "on" : ""}" data-k="${t.k}" aria-pressed="${t.k === k}">${t.label}</button>`).join("")}</div></div>`;
+  const others = (sc) => M.ids.map((id, j) => ({j, name: entries[id].name || "Unnamed", t: sc.t[j]})).filter(o => o.j !== S.i);
+  if (c.locked){
+    h += `<p class="verdict good">${esc(name)} is locked into the ${esc(tl)}. Even if every remaining pick loses, ${k === 1 ? "nobody can catch them" : `no more than ${k - 1} player${k > 2 ? "s" : ""} can finish ahead`}.</p>`;
+  } else if (c.out){
+    const ahead = others(S.best).filter(o => o.t > S.best.t[S.i]).sort((a, b) => b.t - a.t);
+    h += `<p class="verdict bad">${esc(name)} can't finish ${k === 1 ? "1st" : `in the ${esc(tl)}`} anymore. Even if every remaining pick wins (${S.best.t[S.i]} points), ${ahead.length > 4 ? `${ahead.length} players` : nameList(ahead.map(o => o.name))} would still finish ahead.</p>`;
+  } else {
+    const bestPts = S.best.t[S.i];
+    h += `<p class="verdict">${esc(name)} finishes ${k === 1 ? "1st" : `in the ${esc(tl)}`} in about <b>${pctTxt(c.pct, true)}</b> of simulated outcomes.${c.tieOnly ? " It's only possible through a tie on points, so it would come down to the tiebreaker." : ""}</p>
+    <p class="hint">Best case: every remaining pick wins for ${bestPts} points${S.best.strict ? `, with ${S.best.strict} player${S.best.strict > 1 ? "s" : ""} still ahead` : ", good for 1st"}${S.best.loose > S.best.strict ? " (some tied on points)" : ""}.</p>`;
+    // Must-win games: losing any one of them makes the goal impossible.
+    const must = [];
+    for (const g of M.rem){
+      const mine = M.P[S.i][g.id]; if (!mine) continue;
+      const alive = !lostSet().has(mine); if (!alive) continue;
+      const f = extremeFinish(M, S.i, true, {[g.id]: mine});
+      if (!f || f.strict > k - 1) must.push({g, mine});
+    }
+    h += must.length
+      ? `<h3 class="ph">Must win</h3><p class="hint">If any of these goes the other way, ${esc(name)} is out of the ${esc(tl)} race.</p><ul class="must">${must.map(m => `<li><b>${esc(short(m.mine))}</b> in the ${esc(m.g.short)} <span class="ptag">${pts(m.g)}</span> <span class="dt">${esc(m.g.d)}</span></li>`).join("")}</ul>`
+      : `<p class="hint">No single game is a must-win yet. It depends on how several games combine.</p>`;
+    // Rooting guide from the simulations.
+    if (D.sims){
+      const {pos, won, R} = D.sims, guide = [];
+      for (let r = 0; r < R; r++){
+        const g = M.rem[r], m = new Map();
+        for (let s = 0; s < SIMS; s++){ const w = won[s * R + r]; let e = m.get(w); if (!e) m.set(w, e = [0, 0]); e[1]++; if (pos[s * M.n + S.i] <= k) e[0]++; }
+        const teams = [...m].filter(([, e]) => e[1] >= SIMS * 0.02).map(([t, e]) => ({t, p: e[0] / e[1], n: e[1]}));
+        if (teams.length < 2) continue;
+        teams.sort((a, b) => b.p - a.p);
+        const top = teams[0], rest = teams.slice(1), restN = rest.reduce((a, x) => a + x.n, 0), restP = rest.reduce((a, x) => a + x.p * x.n, 0) / restN;
+        const swing = top.p - restP; if (swing < 0.01) continue;
+        guide.push({g, root: top.t, pIf: top.p, pNot: restP, swing, mine: M.P[S.i][g.id]});
+      }
+      guide.sort((a, b) => b.swing - a.swing);
+      if (guide.length) h += `<h3 class="ph">Who to root for</h3><p class="hint">The games that move ${esc(name)}'s chances the most, biggest first.</p>
+      <div class="scroll"><table class="ptab root"><thead><tr><th>Game</th><th>Root for</th><th class="num">If they win</th><th class="num">If not</th></tr></thead><tbody>
+      ${guide.slice(0, 10).map(x => `<tr><td><b>${esc(x.g.short)}</b> <span class="ptag">${pts(x.g)}</span><div class="dt">${esc(x.g.d)}</div></td><td><b>${esc(short(x.root))}</b>${x.mine === x.root ? ` <span class="tag">their pick</span>` : x.mine ? ` <span class="tag">not their pick</span>` : ""}</td><td class="num up">${pctTxt(x.pIf)}</td><td class="num dn">${pctTxt(x.pNot)}</td></tr>`).join("")}
+      </tbody></table></div>`;
+    }
+  }
+  h += `</div></div>`;
+  box.innerHTML = h;
+}
+$("#pathwrap").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-who]"), kb = e.target.closest("button[data-k]");
+  if (tr){ pathWho = tr.dataset.who; pathK = null; renderPaths(); $("#pathwrap .pdet")?.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); }
+  if (kb){ pathK = Number(kb.dataset.k); renderPaths(); }
+});
+$("#pathwrap").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-who]"); if (tr && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); tr.click(); } });
+$("#pathwrap").addEventListener("change", e => { if (e.target.id === "pwho"){ pathWho = e.target.value; pathK = null; renderPaths(); } });
+
 /* ---------- Routing ---------- */
-const VIEWS = ["standings","upcoming","all","rules"];
+const VIEWS = ["standings","upcoming","all","paths","rules"];
 function route(){
   let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = "standings";
   for (const x of VIEWS) $("#v-" + x).hidden = x !== v;
   for (const a of document.querySelectorAll("#tabs a")){ if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   renderView(v);
 }
-function renderView(v){ ({standings: renderStandings, upcoming: renderUpcoming, all: renderAll, rules: renderRules})[v](); }
+function renderView(v){ ({standings: renderStandings, upcoming: renderUpcoming, all: renderAll, paths: renderPaths, rules: renderRules})[v](); }
 /* ---------- Live results from ESPN ---------- */
 // Our team name -> exact names ESPN may use for that team (location or short name), lowercased.
 const ESPN = {
@@ -611,7 +805,7 @@ window.addEventListener("hashchange", route);
 const meSel = $("#me");
 meSel.innerHTML = `<option value="">Pick your name</option>` + Object.values(entries).map(e => e.name || "").filter(Boolean).sort((a, b) => a.localeCompare(b)).map(n => `<option>${esc(n)}</option>`).join("");
 loadMe(); meSel.value = myName() || "";
-meSel.addEventListener("change", () => { try { if (meSel.value) localStorage.setItem(ME_KEY, meSel.value); else localStorage.removeItem(ME_KEY); } catch {} loadMe(); route(); });
+meSel.addEventListener("change", () => { try { if (meSel.value) localStorage.setItem(ME_KEY, meSel.value); else localStorage.removeItem(ME_KEY); } catch {} loadMe(); pathWho = null; pathK = null; route(); });
 applyLive(); route(); renderRules();
 note(DATA.asof ? "Entries posted " + DATA.asof + ". Loading live scores…" : "Loading live scores…");
 loadLive();

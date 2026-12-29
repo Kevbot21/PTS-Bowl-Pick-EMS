@@ -514,7 +514,7 @@ function renderSide(){
   <a class="btn primary go" href="#upcoming">${live.length ? "Live leaderboard and what's next" : "All upcoming games"} →</a></div>`;
 }
 function renderUpcoming(){
-  const list = pending(), live = list.filter(p => p.i.st === "in"), next = list.filter(p => p.i.st !== "in").slice(0, 8);
+  const list = pending(), live = list.filter(p => p.i.st === "in"), next = list.filter(p => p.i.st !== "in").slice(0, 9);
   let h = "";
   if (live.length){
     h += `<div class="sec"><h2>Live now</h2><span>Scores and odds refresh every minute</span></div><div class="games">${live.map(p => gameCard(p.g, p.i)).join("")}</div>`;
